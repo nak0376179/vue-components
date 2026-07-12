@@ -48,6 +48,16 @@ export const demoSamples: DemoSample[] = [
     ].join("\n"),
   },
   {
+    label: "前後の空白（trim）",
+    description:
+      "ヘッダ・各セルの前後の空白（半角スペース・タブ・全角スペース）は自動で取り除く。値の途中の空白は保持する（例: 「山 田」）。",
+    text: [
+      "　氏名　, メールアドレス , 年齢 ",
+      "　山 田　, taro@example.com , 30 ",
+      " 佐藤花子 ,　hanako@example.com　, 25 ",
+    ].join("\n"),
+  },
+  {
     label: "列を入れ替え",
     description:
       "入力の列順がバラバラでも、出力キーは列定義の順（氏名 → メール → 年齢 → 部署）に揃う。",

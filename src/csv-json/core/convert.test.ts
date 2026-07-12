@@ -266,3 +266,116 @@ describe("文字数バリデーション", () => {
     ])
   })
 })
+
+describe("入力パースとトリム", () => {
+  const columns: ColumnSpec[] = [
+    { label: "氏名", key: "name", usage: "required" },
+    {
+      label: "メールアドレス",
+      key: "email",
+      usage: "required",
+      validate: (v) =>
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : "メールアドレスの形式ではありません",
+    },
+    { label: "年齢", key: "age", usage: "optional" },
+    { label: "メモ", key: "memo", usage: "unused" },
+  ]
+
+  it("全角スペースも前後トリムされる", () => {
+    const input = ["氏名,メールアドレス", "　山田太郎　,　taro@example.com　"].join("\n")
+    const result = convertDelimitedText(input, columns)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.rows).toEqual([{ name: "山田太郎", email: "taro@example.com", age: "" }])
+  })
+
+  it("値の途中の空白は保持される", () => {
+    const input = ["氏名,メールアドレス", " 山 田 ,taro@example.com"].join("\n")
+    const result = convertDelimitedText(input, columns)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.rows[0].name).toBe("山 田")
+  })
+
+  it("空白だけの必須セルは空値扱いでエラーになる（半角・全角とも）", () => {
+    const half = convertDelimitedText(
+      ["氏名,メールアドレス", "   ,taro@example.com"].join("\n"),
+      columns,
+    )
+    expect(half.ok).toBe(false)
+    if (!half.ok) expect(half.errors[0].message).toBe("2行目: 「氏名」は必須です")
+
+    const full = convertDelimitedText(
+      ["氏名,メールアドレス", "　　,taro@example.com"].join("\n"),
+      columns,
+    )
+    expect(full.ok).toBe(false)
+    if (!full.ok) expect(full.errors[0].message).toBe("2行目: 「氏名」は必須です")
+  })
+
+  it("空白だけの省略可セルは空値として通る", () => {
+    const input = ["氏名,メールアドレス,年齢", "山田太郎,taro@example.com,   "].join("\n")
+    const result = convertDelimitedText(input, columns)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.rows[0].age).toBe("")
+  })
+
+  it("項目が多すぎる行はエラーになる", () => {
+    const input = ["氏名,メールアドレス", "山田太郎,taro@example.com,余分"].join("\n")
+    const result = convertDelimitedText(input, columns)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors).toEqual([
+      { row: 2, label: null, message: "2行目: 項目が多すぎます（2列必要ですが3列です）" },
+    ])
+  })
+
+  it("ヘッダの項目名が重複するとエラーになる", () => {
+    const input = ["氏名,氏名,メールアドレス", "山田太郎,タロウ,taro@example.com"].join("\n")
+    const result = convertDelimitedText(input, columns)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors).toContainEqual({
+      row: null,
+      label: "氏名",
+      message: "ヘッダ: 「氏名」が重複しています",
+    })
+  })
+
+  it("ヘッダに空の項目名があるとエラーになる", () => {
+    const input = ["氏名,,メールアドレス", "山田太郎,x,taro@example.com"].join("\n")
+    const result = convertDelimitedText(input, columns)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors).toContainEqual({
+      row: null,
+      label: null,
+      message: "ヘッダ: 2列目の項目名が空です",
+    })
+  })
+
+  it("引用符で囲めば値の中のカンマは区切りにならない", () => {
+    const input = ["氏名,メールアドレス", '"山田, 太郎",taro@example.com'].join("\n")
+    const result = convertDelimitedText(input, columns)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.rows[0].name).toBe("山田, 太郎")
+  })
+
+  it("CRLF 改行でも変換できる", () => {
+    const input = ["氏名,メールアドレス", "山田太郎,taro@example.com"].join("\r\n")
+    const result = convertDelimitedText(input, columns)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.rows).toEqual([{ name: "山田太郎", email: "taro@example.com", age: "" }])
+  })
+
+  it("CSV 出力ではカンマを含む値が引用される", () => {
+    const input = ["氏名,メールアドレス", '"山田, 太郎",taro@example.com'].join("\n")
+    const result = convertDelimitedText(input, columns, "csv")
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.output).toBe(["name,email,age", '"山田, 太郎",taro@example.com,'].join("\r\n"))
+  })
+})

@@ -6,6 +6,9 @@ CSV / TSV を列定義に従って検証し、JSON / CSV に変換する Vue 3 �
 変換・検証ロジックは `src/csv-json/core/convert.ts` に集約されていて **React にも Vue にも依存しない**。
 このリポジトリはそのコアを使う Vue 3 + **Vuetify** の SFC（`CsvJsonTextArea.vue`）と、動かして試せるデモを提供する。
 
+変換・検証の詳細な仕様（トリム・ヘッダ検証・文字数・エラー上限・出力形式など）は
+**[docs/spec.md](docs/spec.md)** を参照。
+
 ## できること
 
 - 貼り付けた CSV / TSV（Excel からのコピペ＝タブ区切りも自動判別）を列定義に従って検証する。
