@@ -169,6 +169,14 @@ describe("convertDelimitedText", () => {
       ),
     )
   })
+
+  it("TSV 形式でも出力できる（タブ区切り・キーは列定義の順）", () => {
+    const input = ["年齢,氏名,メールアドレス", "30,山田太郎,taro@example.com"].join("\n")
+    const result = convertDelimitedText(input, columns, "tsv")
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.output).toBe(["name\temail\tage", "山田太郎\ttaro@example.com\t30"].join("\r\n"))
+  })
 })
 
 describe("文字数バリデーション", () => {

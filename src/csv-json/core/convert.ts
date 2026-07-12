@@ -39,7 +39,7 @@ export interface ConvertError {
   message: string
 }
 
-export type OutputFormat = "json" | "csv"
+export type OutputFormat = "json" | "csv" | "tsv"
 
 export type ConvertResult =
   | { ok: true; rows: Record<string, string>[]; output: string }
@@ -189,6 +189,9 @@ export function convertDelimitedText(
   const output =
     format === "json"
       ? JSON.stringify(rows, null, 2)
-      : Papa.unparse({ fields: keys, data: rows.map((r) => keys.map((k) => r[k])) })
+      : Papa.unparse(
+          { fields: keys, data: rows.map((r) => keys.map((k) => r[k])) },
+          { delimiter: format === "tsv" ? "\t" : "," },
+        )
   return { ok: true, rows, output }
 }

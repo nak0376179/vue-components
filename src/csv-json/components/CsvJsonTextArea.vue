@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // フレームワーク非依存の変換コア（core/convert.ts）を使う Vue 3 + Vuetify 実装。
 // 変換・検証のロジックはコアに委譲し、ここは入力と結果表示（Vuetify）だけを担う。
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import {
   convertDelimitedText,
   MAX_ERRORS,
@@ -13,7 +13,8 @@ import {
 const props = withDefaults(defineProps<{ columns: ColumnSpec[]; rows?: number }>(), { rows: 8 })
 const emit = defineEmits<{ convert: [result: ConvertResult] }>()
 
-const text = ref("")
+// 入力テキストは v-model で外から差し込める（デモのサンプル読み込みなどに使う）。
+const text = defineModel<string>({ default: "" })
 const format = ref<OutputFormat>("json")
 const result = ref<ConvertResult | null>(null)
 
@@ -29,9 +30,17 @@ const handleConvert = () => {
   emit("convert", next)
 }
 
+// すでに変換済みなら、出力フォーマットの切り替えで表示を作りなおす。
+watch(format, () => {
+  if (result.value) handleConvert()
+})
+
 const copyOutput = () => {
   if (result.value?.ok) navigator.clipboard.writeText(result.value.output)
 }
+
+// デモからプログラム的に変換を実行できるように公開する。
+defineExpose({ convert: handleConvert })
 </script>
 
 <template>
@@ -51,6 +60,7 @@ const copyOutput = () => {
       <v-radio-group v-model="format" inline hide-details>
         <v-radio label="JSON" value="json" />
         <v-radio label="CSV" value="csv" />
+        <v-radio label="TSV" value="tsv" />
       </v-radio-group>
     </div>
 
@@ -66,7 +76,7 @@ const copyOutput = () => {
 
     <v-card v-else-if="result?.ok" variant="outlined">
       <v-card-title class="result-head">
-        <span>変換結果（{{ result.rows.length }}件）</span>
+        <span>変換結果（{{ result.rows.length }}件・{{ format.toUpperCase() }}）</span>
         <v-btn size="small" variant="text" @click="copyOutput">コピー</v-btn>
       </v-card-title>
       <v-card-text>

@@ -1,18 +1,22 @@
 <script setup lang="ts">
-// CSV/TSV → JSON 変換テキストエリアのショーケース（Vuetify）。
+// CSV/TSV → JSON/CSV/TSV 変換のショーケース（Vuetify）。
 // 変換・検証ロジックは csv-json/core/convert.ts に集約されていてフレームワーク非依存。
-import { ref } from "vue"
+import { nextTick, ref } from "vue"
 import CsvJsonTextArea from "./csv-json/components/CsvJsonTextArea.vue"
 import ColumnSpecTable from "./csv-json/demo/ColumnSpecTable.vue"
-import { demoColumns, sampleCsv } from "./csv-json/demo/demoColumns"
+import { demoColumns, demoSamples, type DemoSample } from "./csv-json/demo/demoColumns"
 import vueSource from "./csv-json/components/CsvJsonTextArea.vue?raw"
 
-const copied = ref(false)
+const text = ref("")
+const activeSample = ref<DemoSample | null>(null)
+const areaRef = ref<InstanceType<typeof CsvJsonTextArea> | null>(null)
 
-const copySample = async () => {
-  await navigator.clipboard.writeText(sampleCsv)
-  copied.value = true
-  setTimeout(() => (copied.value = false), 1500)
+// サンプルをテキストエリアに流し込み、そのまま変換まで実行する。
+const loadSample = async (sample: DemoSample) => {
+  text.value = sample.text
+  activeSample.value = sample
+  await nextTick()
+  areaRef.value?.convert()
 }
 </script>
 
@@ -20,27 +24,34 @@ const copySample = async () => {
   <v-app>
     <v-main>
       <v-container class="page">
-        <h1 class="text-h5 mb-2">📋 CSV/TSV → JSON 変換</h1>
+        <h1 class="text-h5 mb-2">📋 CSV/TSV 変換</h1>
         <p class="text-body-2 text-medium-emphasis mb-4">
-          CSV や TSV（Excel からのコピペ）を貼り付けて「変換」を押すと、列定義に従って検証し、JSON
-          または CSV に変換します。エラーは行番号・項目名つきで最大 100 件まで表示します。
+          CSV や TSV（Excel からのコピペ）を貼り付けて「変換」を押すと、列定義に従って検証し、JSON /
+          CSV / TSV に変換します。エラーは行番号・項目名つきで最大 100 件まで表示します。
         </p>
 
         <ColumnSpecTable :columns="demoColumns" />
 
-        <div class="sample-head">
-          <span class="text-body-2 text-medium-emphasis">
-            サンプル（コピーして貼り付けてみてください）:
-          </span>
-          <v-btn size="small" variant="outlined" @click="copySample">
-            {{ copied ? "コピーしました" : "コピー" }}
+        <div class="text-body-2 text-medium-emphasis mb-2">
+          サンプルを選ぶと、読み込んでそのまま変換します:
+        </div>
+        <div class="samples mb-2">
+          <v-btn
+            v-for="sample in demoSamples"
+            :key="sample.label"
+            size="small"
+            variant="outlined"
+            :color="activeSample?.label === sample.label ? 'primary' : undefined"
+            @click="loadSample(sample)"
+          >
+            {{ sample.label }}
           </v-btn>
         </div>
-        <v-sheet color="grey-lighten-4" rounded class="sample-sheet">
-          <pre class="sample">{{ sampleCsv }}</pre>
-        </v-sheet>
+        <v-alert v-if="activeSample" type="info" variant="tonal" density="compact" class="mb-4">
+          <strong>{{ activeSample.label }}</strong> — {{ activeSample.description }}
+        </v-alert>
 
-        <CsvJsonTextArea :columns="demoColumns" />
+        <CsvJsonTextArea ref="areaRef" v-model="text" :columns="demoColumns" />
 
         <v-expansion-panels class="mt-8" variant="accordion">
           <v-expansion-panel title="Vue SFC のソースコードを見る（CsvJsonTextArea.vue）">
@@ -58,21 +69,10 @@ const copySample = async () => {
 .page {
   max-width: 820px;
 }
-.sample-head {
+.samples {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
-}
-.sample-sheet {
-  margin: 8px 0 24px;
-  padding: 12px;
-  overflow: auto;
-}
-pre.sample {
-  margin: 0;
-  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 pre.source {
   margin: 0;
