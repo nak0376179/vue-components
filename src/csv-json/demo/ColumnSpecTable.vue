@@ -13,7 +13,13 @@ const usageColor: Record<ColumnUsage, string> = {
 
 // 形式バリデーションは関数のため内容を覗けない。項目名から表示ラベルを決める。
 const formatLabel = (label: string): string | null =>
-  label === "メールアドレス" ? "メール形式" : label === "年齢" ? "数値" : null
+  label === "メールアドレス"
+    ? "メール形式"
+    : label === "年齢"
+      ? "数値"
+      : label === "部署"
+        ? "全角"
+        : null
 
 // 文字数制約は spec から読み取れるのでそのまま表示する。
 const lengthLabel = (c: ColumnSpec): string | null => {

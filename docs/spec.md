@@ -112,6 +112,56 @@ interface ConvertError {
 
 > 優先順位に注意: 同じセルで文字数エラーと `validate` エラーの両方が起きうる場合、**文字数エラーが優先**され `validate` は走らない。
 
+## よく使うバリデータ（ビルダー）
+
+`validate` に毎回正規表現を書かなくて済むよう、よく使うチェックを `src/csv-json/core/validators.ts`
+にビルダー関数として用意している（バレル `csv-json` からも re-export）。いずれも `ColumnValidator`
+を返し、`ColumnSpec.validate` にそのまま渡せる。メッセージは第 1 引数で差し替えられる。
+
+| ビルダー                 | 説明                                         |
+| ------------------------ | -------------------------------------------- |
+| `zenkaku(msg?)`          | 全角のみ（半角英数字・記号・半角カナを弾く） |
+| `hankaku(msg?)`          | 半角のみ（印字可能 ASCII・半角カナ）         |
+| `zenkakuKatakana(msg?)`  | 全角カタカナ（＋長音符）                     |
+| `hiragana(msg?)`         | ひらがな（＋長音符）                         |
+| `numeric(msg?)`          | 半角数字のみ                                 |
+| `email(msg?)`            | メールアドレス形式                           |
+| `oneOf(allowed[], msg?)` | 決められた候補のいずれか                     |
+| `pattern(re, msg)`       | 任意の正規表現                               |
+| `combine(...validators)` | 複数を順に適用し最初のエラーを返す           |
+
+**「全角 N 文字」のような長さの制約は、文字種のバリデータと `minLength` / `maxLength` を組み合わせて表現する。**
+
+```ts
+import { zenkaku, email, numeric, combine, pattern } from "./csv-json"
+
+const columns: ColumnSpec[] = [
+  // 全角ちょうど 4 文字
+  {
+    label: "フリガナ",
+    key: "kana",
+    usage: "required",
+    minLength: 4,
+    maxLength: 4,
+    validate: zenkaku(),
+  },
+  // 全角かつ 10 文字以内
+  { label: "部署", key: "dept", usage: "optional", maxLength: 10, validate: zenkaku() },
+  { label: "メール", key: "email", usage: "required", validate: email() },
+  { label: "年齢", key: "age", usage: "optional", validate: numeric() },
+  // 複数条件（半角 かつ 郵便番号形式）
+  {
+    label: "郵便番号",
+    key: "zip",
+    usage: "optional",
+    validate: combine(pattern(/^\d{3}-\d{4}$/, "郵便番号の形式ではありません")),
+  },
+]
+```
+
+> 文字数チェック（`minLength` / `maxLength`）は `validate` より先に走るため、上の「全角 4 文字」では
+> 文字数エラー → 全角エラーの順で判定される（同一セルでは先に失敗した 1 件のみ表示）。
+
 ## 出力
 
 - `usage === "unused"` の列は出力から**項目ごと削る**。

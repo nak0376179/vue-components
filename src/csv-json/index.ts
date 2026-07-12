@@ -9,3 +9,15 @@ export type {
   ConvertResult,
   OutputFormat,
 } from "./core/convert"
+// よく使うバリデータのビルダー（全角 / 半角 / 数値 / メール形式 など）。
+export {
+  pattern,
+  zenkaku,
+  hankaku,
+  zenkakuKatakana,
+  hiragana,
+  numeric,
+  email,
+  oneOf,
+  combine,
+} from "./core/validators"

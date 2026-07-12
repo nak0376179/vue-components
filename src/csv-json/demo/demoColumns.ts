@@ -1,23 +1,13 @@
 import type { ColumnSpec, ColumnUsage } from "../core/convert"
+import { email, numeric, zenkaku } from "../core/validators"
 
-/** デモ用の列定義。React / Vue 両方のデモで共有する。Excel からのコピペ（TSV）も想定。 */
+/** デモ用の列定義。よく使うバリデータのビルダー（email / numeric / zenkaku）で組み立てている。 */
 export const demoColumns: ColumnSpec[] = [
   { label: "氏名", key: "name", usage: "required", maxLength: 20 },
-  {
-    label: "メールアドレス",
-    key: "email",
-    usage: "required",
-    maxLength: 100,
-    validate: (v) =>
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : "メールアドレスの形式ではありません",
-  },
-  {
-    label: "年齢",
-    key: "age",
-    usage: "optional",
-    validate: (v) => (/^\d+$/.test(v) ? null : "数値で入力してください"),
-  },
-  { label: "部署", key: "department", usage: "optional", maxLength: 10 },
+  { label: "メールアドレス", key: "email", usage: "required", maxLength: 100, validate: email() },
+  { label: "年齢", key: "age", usage: "optional", validate: numeric() },
+  // 「全角かつ10文字以内」は zenkaku() と maxLength の組み合わせで表現できる。
+  { label: "部署", key: "department", usage: "optional", maxLength: 10, validate: zenkaku() },
   { label: "メモ", key: "memo", usage: "unused" },
 ]
 
@@ -93,6 +83,12 @@ export const demoSamples: DemoSample[] = [
     description:
       "未定義の項目名「メール」と、必須項目「メールアドレス」の欠落をヘッダ段階で検出する。",
     text: ["氏名,メール,年齢", "山田太郎,taro@example.com,30"].join("\n"),
+  },
+  {
+    label: "エラー例（全角）",
+    description:
+      "部署は「全角（zenkaku()）かつ 10 文字以内」。半角の「Dev」は全角エラーになる。全角の「開発部」は通る。",
+    text: ["氏名,メールアドレス,部署", "山田太郎,taro@example.com,Dev"].join("\n"),
   },
   {
     label: "エラー多数（上限10件）",
