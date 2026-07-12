@@ -2,11 +2,12 @@ import type { ColumnSpec, ColumnUsage } from "../core/convert"
 
 /** デモ用の列定義。React / Vue 両方のデモで共有する。Excel からのコピペ（TSV）も想定。 */
 export const demoColumns: ColumnSpec[] = [
-  { label: "氏名", key: "name", usage: "required" },
+  { label: "氏名", key: "name", usage: "required", maxLength: 20 },
   {
     label: "メールアドレス",
     key: "email",
     usage: "required",
+    maxLength: 100,
     validate: (v) =>
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : "メールアドレスの形式ではありません",
   },
@@ -16,7 +17,7 @@ export const demoColumns: ColumnSpec[] = [
     usage: "optional",
     validate: (v) => (/^\d+$/.test(v) ? null : "数値で入力してください"),
   },
-  { label: "部署", key: "department", usage: "optional" },
+  { label: "部署", key: "department", usage: "optional", maxLength: 10 },
   { label: "メモ", key: "memo", usage: "unused" },
 ]
 

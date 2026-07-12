@@ -11,8 +11,23 @@ const usageColor: Record<ColumnUsage, string> = {
   unused: "warning",
 }
 
-const validationLabel = (label: string): string =>
-  label === "メールアドレス" ? "メール形式" : label === "年齢" ? "数値" : "—"
+// 形式バリデーションは関数のため内容を覗けない。項目名から表示ラベルを決める。
+const formatLabel = (label: string): string | null =>
+  label === "メールアドレス" ? "メール形式" : label === "年齢" ? "数値" : null
+
+// 文字数制約は spec から読み取れるのでそのまま表示する。
+const lengthLabel = (c: ColumnSpec): string | null => {
+  if (c.minLength !== undefined && c.maxLength !== undefined)
+    return `${c.minLength}〜${c.maxLength}文字`
+  if (c.maxLength !== undefined) return `${c.maxLength}文字以内`
+  if (c.minLength !== undefined) return `${c.minLength}文字以上`
+  return null
+}
+
+const validationHints = (c: ColumnSpec): string => {
+  const hints = [formatLabel(c.label), lengthLabel(c)].filter((h): h is string => h !== null)
+  return hints.length > 0 ? hints.join(" / ") : "—"
+}
 </script>
 
 <template>
@@ -36,7 +51,7 @@ const validationLabel = (label: string): string =>
             {{ usageLabel[c.usage] }}
           </v-chip>
         </td>
-        <td>{{ validationLabel(c.label) }}</td>
+        <td>{{ validationHints(c) }}</td>
       </tr>
     </tbody>
   </v-table>

@@ -21,7 +21,11 @@ export interface ColumnSpec {
   key: string
   /** 列の扱い（必須 / 省略可 / 不要）。 */
   usage: ColumnUsage
-  /** バリデーション。空でない値にのみ適用される（必須チェックは usage が担う）。 */
+  /** 最小文字数。空でない値にのみ適用される（文字数はコードポイント数で数える）。 */
+  minLength?: number
+  /** 最大文字数。空でない値にのみ適用される（文字数はコードポイント数で数える）。 */
+  maxLength?: number
+  /** 追加バリデーション。空でない値にのみ適用される（必須・文字数チェックの後に走る）。 */
   validate?: ColumnValidator
 }
 
@@ -142,11 +146,35 @@ export function convertDelimitedText(
         if (spec.usage === "required") {
           if (addError(rowNo, spec.label, `${rowNo}行目: 「${spec.label}」は必須です`)) break
         }
-      } else if (spec.validate) {
-        const reason = spec.validate(value)
-        if (reason !== null) {
-          if (addError(rowNo, spec.label, `${rowNo}行目: 「${spec.label}」が不正です（${reason}）`))
+      } else {
+        // 文字数はコードポイント数で数える（サロゲートペアの絵文字などを1文字として扱う）。
+        const len = [...value].length
+        if (spec.maxLength !== undefined && len > spec.maxLength) {
+          if (
+            addError(
+              rowNo,
+              spec.label,
+              `${rowNo}行目: 「${spec.label}」は${spec.maxLength}文字以内で入力してください（現在${len}文字）`,
+            )
+          )
             break
+        } else if (spec.minLength !== undefined && len < spec.minLength) {
+          if (
+            addError(
+              rowNo,
+              spec.label,
+              `${rowNo}行目: 「${spec.label}」は${spec.minLength}文字以上で入力してください（現在${len}文字）`,
+            )
+          )
+            break
+        } else if (spec.validate) {
+          const reason = spec.validate(value)
+          if (reason !== null) {
+            if (
+              addError(rowNo, spec.label, `${rowNo}行目: 「${spec.label}」が不正です（${reason}）`)
+            )
+              break
+          }
         }
       }
       record[spec.key] = value

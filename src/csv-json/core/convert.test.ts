@@ -170,3 +170,87 @@ describe("convertDelimitedText", () => {
     )
   })
 })
+
+describe("文字数バリデーション", () => {
+  /** 氏名は 2〜5 文字、ニックネームは 8 文字以内・省略可。 */
+  const columns: ColumnSpec[] = [
+    { label: "氏名", key: "name", usage: "required", minLength: 2, maxLength: 5 },
+    { label: "ニックネーム", key: "nick", usage: "optional", maxLength: 8 },
+  ]
+
+  it("最大文字数を超えるとエラーになる（現在の文字数つき）", () => {
+    const result = convertDelimitedText(["氏名", "山田太郎次郎左衛門"].join("\n"), columns)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors).toEqual([
+      {
+        row: 2,
+        label: "氏名",
+        message: "2行目: 「氏名」は5文字以内で入力してください（現在9文字）",
+      },
+    ])
+  })
+
+  it("最小文字数を下回るとエラーになる", () => {
+    const result = convertDelimitedText(["氏名", "李"].join("\n"), columns)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors).toEqual([
+      {
+        row: 2,
+        label: "氏名",
+        message: "2行目: 「氏名」は2文字以上で入力してください（現在1文字）",
+      },
+    ])
+  })
+
+  it("文字数の範囲内なら変換できる", () => {
+    const result = convertDelimitedText(
+      ["氏名,ニックネーム", "山田,やまちゃん"].join("\n"),
+      columns,
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.rows).toEqual([{ name: "山田", nick: "やまちゃん" }])
+  })
+
+  it("省略可の列が空なら文字数チェックはされない", () => {
+    const result = convertDelimitedText(["氏名,ニックネーム", "山田,"].join("\n"), columns)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.rows).toEqual([{ name: "山田", nick: "" }])
+  })
+
+  it("絵文字（サロゲートペア）も1文字として数える", () => {
+    const emoji: ColumnSpec[] = [{ label: "記号", key: "sym", usage: "required", maxLength: 2 }]
+    const ok = convertDelimitedText(["記号", "😀😀"].join("\n"), emoji)
+    expect(ok.ok).toBe(true)
+    const ng = convertDelimitedText(["記号", "😀😀😀"].join("\n"), emoji)
+    expect(ng.ok).toBe(false)
+    if (ng.ok) return
+    expect(ng.errors[0].message).toBe("2行目: 「記号」は2文字以内で入力してください（現在3文字）")
+  })
+
+  it("文字数チェックは validate より先に走る", () => {
+    const spec: ColumnSpec[] = [
+      {
+        label: "コード",
+        key: "code",
+        usage: "required",
+        maxLength: 3,
+        validate: () => "常に不正",
+      },
+    ]
+    const result = convertDelimitedText(["コード", "ABCD"].join("\n"), spec)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    // 文字数エラーが優先され、validate（常に不正）のメッセージは出ない。
+    expect(result.errors).toEqual([
+      {
+        row: 2,
+        label: "コード",
+        message: "2行目: 「コード」は3文字以内で入力してください（現在4文字）",
+      },
+    ])
+  })
+})
