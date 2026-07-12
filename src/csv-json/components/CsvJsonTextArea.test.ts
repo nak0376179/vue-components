@@ -27,7 +27,7 @@ afterEach(() => {
   document.body.innerHTML = ""
 })
 
-describe("CsvJsonTextArea (Vue)", () => {
+describe("CSV/TSV 入力コンポーネント", () => {
   it("貼り付けた CSV を変換して JSON を表示する", async () => {
     mount()
     fireEvent.input(screen.getByLabelText("CSV/TSV 入力"), {

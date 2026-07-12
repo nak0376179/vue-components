@@ -6,7 +6,7 @@ export const demoColumns: ColumnSpec[] = [
   { label: "氏名", key: "name", usage: "required", maxLength: 20 },
   { label: "メールアドレス", key: "email", usage: "required", maxLength: 100, validate: email() },
   { label: "年齢", key: "age", usage: "optional", validate: numeric() },
-  // 「全角かつ10文字以内」は zenkaku() と maxLength の組み合わせで表現できる。
+  // 「全角を含み10文字以内」は zenkaku()（半角の混在は許可）と maxLength の組み合わせで表現できる。
   { label: "部署", key: "department", usage: "optional", maxLength: 10, validate: zenkaku() },
   { label: "メモ", key: "memo", usage: "unused" },
 ]
@@ -30,10 +30,11 @@ export interface DemoSample {
 export const demoSamples: DemoSample[] = [
   {
     label: "基本（CSV）",
-    description: "そのまま変換できる正常な CSV。不要列「メモ」は出力から消える。",
+    description:
+      "そのまま変換できる正常な CSV。不要列「メモ」は出力から消える。部署「第1開発部」のように全角＋半角の混在も通る。",
     text: [
       "氏名,メールアドレス,年齢,部署,メモ",
-      "山田太郎,taro@example.com,30,開発部,自由記入",
+      "山田太郎,taro@example.com,30,第1開発部,自由記入",
       "佐藤花子,hanako@example.com,,営業部,",
     ].join("\n"),
   },
@@ -87,7 +88,7 @@ export const demoSamples: DemoSample[] = [
   {
     label: "エラー例（全角）",
     description:
-      "部署は「全角（zenkaku()）かつ 10 文字以内」。半角の「Dev」は全角エラーになる。全角の「開発部」は通る。",
+      "部署は「全角を含む（zenkaku()・半角混在OK）かつ 10 文字以内」。半角だけの「Dev」はエラー。「第1開発部」のような混在は通る。",
     text: ["氏名,メールアドレス,部署", "山田太郎,taro@example.com,Dev"].join("\n"),
   },
   {

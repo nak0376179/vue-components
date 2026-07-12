@@ -10,16 +10,19 @@ export const pattern =
   (value) =>
     re.test(value) ? null : message
 
-// 半角文字（印字可能な ASCII と半角カナ）1 文字にマッチする。
-const HALF_WIDTH = /[\x20-\x7E｡-ﾟ]/
-// 全体が半角文字だけかを判定する。
+// 半角以外（＝全角とみなす）文字が 1 つでもあるか判定する。
+const HAS_FULL_WIDTH = /[^\x20-\x7E｡-ﾟ]/
+// 全体が半角文字（印字可能な ASCII と半角カナ）だけかを判定する。
 const HALF_WIDTH_ONLY = /^[\x20-\x7E｡-ﾟ]+$/
 
-/** 全角のみ（半角英数字・記号・半角カナを含まない）。「全角N文字」は maxLength / minLength と併用する。 */
+/**
+ * 全角を含む（半角の混在は許可）。例「第1開発部」は通り、半角だけの「Dev」は弾く。
+ * 「全角を含む N 文字以内」は maxLength / minLength と併用する。
+ */
 export const zenkaku =
-  (message = "全角で入力してください"): ColumnValidator =>
+  (message = "全角を含めて入力してください"): ColumnValidator =>
   (value) =>
-    HALF_WIDTH.test(value) ? message : null
+    HAS_FULL_WIDTH.test(value) ? null : message
 
 /** 半角のみ（印字可能な ASCII・半角カナ）。 */
 export const hankaku =

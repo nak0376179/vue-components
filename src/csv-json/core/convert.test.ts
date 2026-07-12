@@ -20,7 +20,7 @@ const columns: ColumnSpec[] = [
   { label: "メモ", key: "memo", usage: "unused" },
 ]
 
-describe("convertDelimitedText", () => {
+describe("変換の基本挙動", () => {
   it("CSV を JSON に変換できる（不要な列は削られる）", () => {
     const input = ["氏名,メールアドレス,年齢,メモ", "山田太郎,taro@example.com,30,備考A"].join("\n")
     const result = convertDelimitedText(input, columns)

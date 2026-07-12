@@ -118,34 +118,34 @@ interface ConvertError {
 にビルダー関数として用意している（バレル `csv-json` からも re-export）。いずれも `ColumnValidator`
 を返し、`ColumnSpec.validate` にそのまま渡せる。メッセージは第 1 引数で差し替えられる。
 
-| ビルダー                 | 説明                                         |
-| ------------------------ | -------------------------------------------- |
-| `zenkaku(msg?)`          | 全角のみ（半角英数字・記号・半角カナを弾く） |
-| `hankaku(msg?)`          | 半角のみ（印字可能 ASCII・半角カナ）         |
-| `zenkakuKatakana(msg?)`  | 全角カタカナ（＋長音符）                     |
-| `hiragana(msg?)`         | ひらがな（＋長音符）                         |
-| `numeric(msg?)`          | 半角数字のみ                                 |
-| `email(msg?)`            | メールアドレス形式                           |
-| `oneOf(allowed[], msg?)` | 決められた候補のいずれか                     |
-| `pattern(re, msg)`       | 任意の正規表現                               |
-| `combine(...validators)` | 複数を順に適用し最初のエラーを返す           |
+| ビルダー                 | 説明                                               |
+| ------------------------ | -------------------------------------------------- |
+| `zenkaku(msg?)`          | 全角を含む（半角の混在は許可。半角だけの値は弾く） |
+| `hankaku(msg?)`          | 半角のみ（印字可能 ASCII・半角カナ）               |
+| `zenkakuKatakana(msg?)`  | 全角カタカナ（＋長音符）                           |
+| `hiragana(msg?)`         | ひらがな（＋長音符）                               |
+| `numeric(msg?)`          | 半角数字のみ                                       |
+| `email(msg?)`            | メールアドレス形式                                 |
+| `oneOf(allowed[], msg?)` | 決められた候補のいずれか                           |
+| `pattern(re, msg)`       | 任意の正規表現                                     |
+| `combine(...validators)` | 複数を順に適用し最初のエラーを返す                 |
 
 **「全角 N 文字」のような長さの制約は、文字種のバリデータと `minLength` / `maxLength` を組み合わせて表現する。**
 
 ```ts
-import { zenkaku, email, numeric, combine, pattern } from "./csv-json"
+import { zenkaku, zenkakuKatakana, email, numeric, combine, pattern } from "./csv-json"
 
 const columns: ColumnSpec[] = [
-  // 全角ちょうど 4 文字
+  // 全角カタカナ・ちょうど 4 文字（文字種は zenkakuKatakana、長さは min/max）
   {
     label: "フリガナ",
     key: "kana",
     usage: "required",
     minLength: 4,
     maxLength: 4,
-    validate: zenkaku(),
+    validate: zenkakuKatakana(),
   },
-  // 全角かつ 10 文字以内
+  // 全角を含み 10 文字以内（半角の混在は許可。例「第1開発部」）
   { label: "部署", key: "dept", usage: "optional", maxLength: 10, validate: zenkaku() },
   { label: "メール", key: "email", usage: "required", validate: email() },
   { label: "年齢", key: "age", usage: "optional", validate: numeric() },
@@ -159,8 +159,10 @@ const columns: ColumnSpec[] = [
 ]
 ```
 
-> 文字数チェック（`minLength` / `maxLength`）は `validate` より先に走るため、上の「全角 4 文字」では
-> 文字数エラー → 全角エラーの順で判定される（同一セルでは先に失敗した 1 件のみ表示）。
+> 文字数チェック（`minLength` / `maxLength`）は `validate` より先に走るため、同一セルでは
+> 文字数エラー → `validate` エラーの順で判定される（先に失敗した 1 件のみ表示）。
+> `zenkaku()` は「全角を含めば通す（半角混在OK）」ので、厳密に全角のみへ縛りたい場合は
+> `pattern(/^[^\x20-\x7E｡-ﾟ]+$/, "全角のみで入力してください")` を使う。
 
 ## 出力
 

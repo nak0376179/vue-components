@@ -16,7 +16,7 @@ CSV / TSV を列定義に従って検証し、JSON / CSV に変換する Vue 3 �
 - エラーは行番号・項目名つきで最大 10 件（`MAX_ERRORS`）まで表示する。超えた分は打ち切り「10件以上」と表示する。
 - 列の扱いは 3 種類 — `required`（必須）/ `optional`（省略可・無ければ空文字）/ `unused`（出力から項目ごと削る）。
 - 列ごとに **文字数**（`minLength` / `maxLength`）と任意の **形式バリデーション**（`validate`）を指定できる。文字数はコードポイント数で数える（絵文字も1文字）。
-- よく使うバリデータは**ビルダー**で 1 行定義できる（`zenkaku()` / `hankaku()` / `numeric()` / `email()` / `zenkakuKatakana()` / `oneOf()` / `pattern()` / `combine()`）。「全角N文字」は `validate: zenkaku()` + `maxLength` で表現。
+- よく使うバリデータは**ビルダー**で 1 行定義できる（`zenkaku()` / `hankaku()` / `numeric()` / `email()` / `zenkakuKatakana()` / `oneOf()` / `pattern()` / `combine()`）。`zenkaku()` は「全角を含めば通す（半角の混在は許可）」。文字数は `minLength` / `maxLength` と組み合わせる。
 - 入力の列順が違っても、出力キーは列定義の順に組みなおす。
 
 ## 構成

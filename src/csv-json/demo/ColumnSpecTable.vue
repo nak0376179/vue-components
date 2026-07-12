@@ -18,7 +18,7 @@ const formatLabel = (label: string): string | null =>
     : label === "年齢"
       ? "数値"
       : label === "部署"
-        ? "全角"
+        ? "全角を含む"
         : null
 
 // 文字数制約は spec から読み取れるのでそのまま表示する。
