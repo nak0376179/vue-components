@@ -27,7 +27,7 @@ const loadSample = async (sample: DemoSample) => {
         <h1 class="text-h5 mb-2">📋 CSV/TSV 変換</h1>
         <p class="text-body-2 text-medium-emphasis mb-4">
           CSV や TSV（Excel からのコピペ）を貼り付けて「変換」を押すと、列定義に従って検証し、JSON /
-          CSV / TSV に変換します。エラーは行番号・項目名つきで最大 100 件まで表示します。
+          CSV / TSV に変換します。エラーは行番号・項目名つきで最大 10 件まで表示します。
         </p>
 
         <ColumnSpecTable :columns="demoColumns" />

@@ -46,7 +46,7 @@ export type ConvertResult =
   | { ok: false; errors: ConvertError[] }
 
 /** 返すエラー件数の上限。これを超えた分は打ち切る。 */
-export const MAX_ERRORS = 100
+export const MAX_ERRORS = 10
 
 /** セルの前後の空白（全角スペース含む）を取り除く。 */
 const trimCell = (value: string | undefined): string =>

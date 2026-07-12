@@ -125,13 +125,17 @@ describe("convertDelimitedText", () => {
     ])
   })
 
-  it("エラーは最大100件で打ち切られる", () => {
-    const body = Array.from({ length: 150 }, () => ",taro@example.com,30")
+  it("エラーは最大10件で打ち切られる（11件目以降は出ない）", () => {
+    expect(MAX_ERRORS).toBe(10)
+    // 12 行すべて必須もれ → エラーは 12 件になりうるが、上限の 10 件で打ち切られる。
+    const body = Array.from({ length: 12 }, () => ",taro@example.com,30")
     const input = ["氏名,メールアドレス,年齢", ...body].join("\n")
     const result = convertDelimitedText(input, columns)
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.errors).toHaveLength(MAX_ERRORS)
+    // 打ち切られているので、最後（11 行目＝12件目）のエラーは含まれない。
+    expect(result.errors.some((e) => e.row === 13)).toBe(false)
   })
 
   it("空行は読み飛ばし、行番号は貼り付けテキストの行のまま数える", () => {
