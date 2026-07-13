@@ -1,13 +1,13 @@
 import type { ColumnSpec, ColumnUsage } from "../core/convert"
-import { email, numeric, zenkaku } from "../core/validators"
+import { email, numeric } from "../core/validators"
 
-/** デモ用の列定義。よく使うバリデータのビルダー（email / numeric / zenkaku）で組み立てている。 */
+/** デモ用の列定義。よく使うバリデータのビルダー（email / numeric）で組み立てている。 */
 export const demoColumns: ColumnSpec[] = [
   { label: "氏名", key: "name", usage: "required", maxLength: 20 },
   { label: "メールアドレス", key: "email", usage: "required", maxLength: 100, validate: email() },
   { label: "年齢", key: "age", usage: "optional", validate: numeric() },
-  // 「全角を含み10文字以内」は zenkaku()（半角の混在は許可）と maxLength の組み合わせで表現できる。
-  { label: "部署", key: "department", usage: "optional", maxLength: 10, validate: zenkaku() },
+  // 部署は文字種を問わない（全角・半角どちらでも可）。長さだけ 10 文字以内に制限する。
+  { label: "部署", key: "department", usage: "optional", maxLength: 10 },
   { label: "メモ", key: "memo", usage: "unused" },
 ]
 
@@ -30,11 +30,10 @@ export interface DemoSample {
 export const demoSamples: DemoSample[] = [
   {
     label: "基本（CSV）",
-    description:
-      "そのまま変換できる正常な CSV。不要列「メモ」は出力から消える。部署「第1開発部」のように全角＋半角の混在も通る。",
+    description: "そのまま変換できる正常な CSV。不要列「メモ」は出力から消える。",
     text: [
       "氏名,メールアドレス,年齢,部署,メモ",
-      "山田太郎,taro@example.com,30,第1開発部,自由記入",
+      "山田太郎,taro@example.com,30,開発部,自由記入",
       "佐藤花子,hanako@example.com,,営業部,",
     ].join("\n"),
   },
@@ -84,12 +83,6 @@ export const demoSamples: DemoSample[] = [
     description:
       "未定義の項目名「メール」と、必須項目「メールアドレス」の欠落をヘッダ段階で検出する。",
     text: ["氏名,メール,年齢", "山田太郎,taro@example.com,30"].join("\n"),
-  },
-  {
-    label: "エラー例（全角）",
-    description:
-      "部署は「全角を含む（zenkaku()・半角混在OK）かつ 10 文字以内」。半角だけの「Dev」はエラー。「第1開発部」のような混在は通る。",
-    text: ["氏名,メールアドレス,部署", "山田太郎,taro@example.com,Dev"].join("\n"),
   },
   {
     label: "エラー多数（上限10件）",

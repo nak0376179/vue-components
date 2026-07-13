@@ -378,4 +378,23 @@ describe("入力パースとトリム", () => {
     if (!result.ok) return
     expect(result.output).toBe(["name,email,age", '"山田, 太郎",taro@example.com,'].join("\r\n"))
   })
+
+  it("TSV で末尾セルが空でも列数がずれない（末尾のタブを削らない）", () => {
+    // 末尾セル（年齢）が空 → 行は "…\t" で終わる。input.trim() で末尾タブを削ると
+    // 列数が足りずエラーになっていた（回帰テスト）。
+    const input = ["氏名\tメールアドレス\t年齢", "山田太郎\ttaro@example.com\t"].join("\n")
+    const result = convertDelimitedText(input, columns)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.rows).toEqual([{ name: "山田太郎", email: "taro@example.com", age: "" }])
+  })
+
+  it("前後に空行があっても、ヘッダと行番号は先頭の非空行から数える", () => {
+    const input = ["", "  ", "氏名,メールアドレス", ",taro@example.com", ""].join("\n")
+    const result = convertDelimitedText(input, columns)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    // 先頭の空行 2 行を除いた上で、ヘッダ=1行目・データ=2行目として数える。
+    expect(result.errors).toEqual([{ row: 2, label: "氏名", message: "2行目: 「氏名」は必須です" }])
+  })
 })

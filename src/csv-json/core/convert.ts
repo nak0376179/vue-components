@@ -71,15 +71,23 @@ export function convertDelimitedText(
     return errors.length >= MAX_ERRORS
   }
 
-  const text = input.trim()
-  if (text === "") {
+  if (input.trim() === "") {
     addError(null, null, "データがありません")
     return { ok: false, errors }
   }
 
+  // 生の input をそのままパースする。input.trim() で前後の空白を削ると、末尾セルが空の
+  // TSV 行（例: "…\t営業部\t"）で区切りのタブまで削れて列数がずれてしまうため。
   // delimiter を指定しなければ papaparse がカンマ / タブなどを自動判別する。
-  const parsed = Papa.parse<string[]>(text, { delimiter: "" })
-  const lines = parsed.data
+  const parsed = Papa.parse<string[]>(input, { delimiter: "" })
+
+  // 前後の「空行」（全セルが空白のみ）だけを取り除く。行内の区切り文字は保持する。
+  const isBlankRow = (cells: string[]): boolean => cells.every((c) => trimCell(c) === "")
+  let from = 0
+  let to = parsed.data.length
+  while (from < to && isBlankRow(parsed.data[from])) from++
+  while (to > from && isBlankRow(parsed.data[to - 1])) to--
+  const lines = parsed.data.slice(from, to)
 
   // --- ヘッダ行の検証 ---------------------------------------------------
   const header = lines[0].map(trimCell)

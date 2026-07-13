@@ -68,11 +68,14 @@ interface ConvertError {
 
 ## 入力の解釈
 
-1. 先頭・末尾の空白を落とした上で、空文字なら「データがありません」エラーで即終了する。
-2. 区切り文字は **papaparse が自動判別**する（カンマ / タブなど）。TSV（Excel からのコピペ）もそのまま扱える。
-3. 引用符（`"`）で囲めば、値の中のカンマや改行は区切りとして扱わない（papaparse 準拠）。
-4. 改行は LF / CRLF どちらでもよい。
-5. **1 行目をヘッダ**（項目名の行）として列定義と突き合わせる。列の並び順は自由。
+1. 空白のみの入力なら「データがありません」エラーで即終了する。
+2. それ以外は**生のテキストをそのままパース**し、**前後の空行（全セルが空白のみの行）だけ**を取り除く。
+   行内の区切り文字は保持するため、末尾セルが空の TSV 行（例 `"…\t営業部\t"`）でも列数がずれない。
+   （`input.trim()` で入力全体を trim すると、タブ区切りの末尾の空セルの区切りタブまで削れてしまうのを避けている。）
+3. 区切り文字は **papaparse が自動判別**する（カンマ / タブなど）。TSV（Excel からのコピペ）もそのまま扱える。
+4. 引用符（`"`）で囲めば、値の中のカンマや改行は区切りとして扱わない（papaparse 準拠）。
+5. 改行は LF / CRLF どちらでもよい。
+6. 前後の空行を除いた**先頭行をヘッダ**（項目名の行）として列定義と突き合わせる。列の並び順は自由。
 
 ## トリム（前後空白の除去）
 
@@ -145,8 +148,9 @@ const columns: ColumnSpec[] = [
     maxLength: 4,
     validate: zenkakuKatakana(),
   },
-  // 全角を含み 10 文字以内（半角の混在は許可。例「第1開発部」）
-  { label: "部署", key: "dept", usage: "optional", maxLength: 10, validate: zenkaku() },
+  // 全角を含み 10 文字以内（半角の混在は許可。例「第1開発部」）。
+  // 文字種を問わないなら validate を付けず maxLength だけにする。
+  { label: "表示名", key: "displayName", usage: "optional", maxLength: 10, validate: zenkaku() },
   { label: "メール", key: "email", usage: "required", validate: email() },
   { label: "年齢", key: "age", usage: "optional", validate: numeric() },
   // 複数条件（半角 かつ 郵便番号形式）
