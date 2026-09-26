@@ -1,5 +1,7 @@
 # vue-components
 
+> **アーカイブ済み (2026-09-27)**: [headless-components](https://github.com/nak0376179/headless-components) に統合した。React / Vue 両対応のヘッドレスコアを MUI / Vuetify で包む構成で、バックエンドは持たない。今後はそちらで開発する。
+
 CSV / TSV を列定義に従って検証し、JSON / CSV に変換する Vue 3 コンポーネント。
 [react-components](https://github.com/nak0376179/react-components) の CSV/TSV 変換機能を Vue 単体のリポジトリに移植したもの。
 
